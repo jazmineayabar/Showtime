@@ -87,9 +87,12 @@ public class DrillTarget : MonoBehaviour
 
             if (noteGenerator != null)
             {
+                Vector2 beginningDot =
+                    playerDrill.dots[drillManager.CurrentMove];
+
                 noteGenerator.GenerateNotes(
-                    playerDrill.transform,
-                    transform
+                    new Vector3(beginningDot.x, beginningDot.y, 0),
+                    new Vector3(destination.x, destination.y, 0)
                 );
             }
         }
