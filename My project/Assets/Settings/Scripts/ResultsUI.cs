@@ -1,5 +1,4 @@
-using System.Text;
-using TMPro;
+﻿using TMPro;
 using UnityEngine;
 
 public class ResultsUI : MonoBehaviour
@@ -7,11 +6,14 @@ public class ResultsUI : MonoBehaviour
     public DrillScorer drillScorer;
     public GameObject resultsPanel;
 
-    public TMP_Text resultsText;
+    public TMP_Text[] roundTexts = new TMP_Text[3];
     public TMP_Text totalsText;
 
     const string BestDrillKey = "Marching_BestDrill";
     const string BestOverallKey = "Marching_BestOverall";
+
+    const string Blue = "#80D8FF";
+    const string Gray = "#CCCCCC";
 
     int bestDrill;
     int bestOverall;
@@ -22,9 +24,9 @@ public class ResultsUI : MonoBehaviour
     {
         bestDrill = PlayerPrefs.GetInt(BestDrillKey, 0);
         bestOverall = PlayerPrefs.GetInt(BestOverallKey, 0);
-
         hasOverallRecord = PlayerPrefs.HasKey(BestOverallKey);
     }
+
     void OnEnable()
     {
         if (drillScorer == null)
@@ -48,7 +50,6 @@ public class ResultsUI : MonoBehaviour
     void ShowResults()
     {
         runFinished = true;
-
         RefreshText();
         resultsPanel.SetActive(true);
     }
@@ -69,7 +70,6 @@ public class ResultsUI : MonoBehaviour
         if (drillScorer.TotalDrillPoints > bestDrill)
         {
             bestDrill = drillScorer.TotalDrillPoints;
-
             PlayerPrefs.SetInt(BestDrillKey, bestDrill);
             changed = true;
         }
@@ -88,184 +88,115 @@ public class ResultsUI : MonoBehaviour
         if (changed)
             PlayerPrefs.Save();
     }
+
     void RefreshText()
     {
-        if (resultsText == null || totalsText == null)
+        if (drillScorer == null)
             return;
 
         UpdateHighScores();
-        UpdateRoundColumn();
-        UpdateTotalsColumn();
+        UpdateRoundCards();
+        UpdateTotalsCard();
     }
 
-    void UpdateRoundColumn()
+    void UpdateRoundCards()
     {
-        StringBuilder text = new StringBuilder();
-
-        text.AppendLine(
-            "<size=40><b>PERFORMANCE RESULTS</b></size>"
+        int count = Mathf.Min(
+            roundTexts.Length,
+            drillScorer.Results.Length
         );
 
-        foreach (DrillScorer.MoveResult result in drillScorer.Results)
+        for (int i = 0; i < count; i++)
         {
-            text.AppendLine();
+            if (roundTexts[i] == null)
+                continue;
 
-            text.AppendLine(
-                $"<size=34><b><color=#80D8FF>" +
-                $"ROUND {result.moveNumber}" +
-                "</color></b></size>"
-            );
+            DrillScorer.MoveResult result =
+                drillScorer.Results[i];
 
-            text.AppendLine("<indent=24>");
+            if (result == null)
+                continue;
 
-            text.AppendLine(
-                $"Drill: {FormatScore(result.drillPoints, 100)}"
-            );
+            string music = result.hasMusicScore
+                ? FormatScore(result.musicPoints, 100)
+                : $"<color={Gray}>Pending</color>";
 
-            text.AppendLine(
-                "<size=23><color=#CCCCCC>" +
-                $"Distance from dot: {result.distanceFromDot:F2} yards" +
-                "</color></size>"
-            );
+            string total = result.hasMusicScore
+                ? FormatScore(result.RoundTotal, 200)
+                : $"<color={Gray}>Pending</color>";
 
-            if (result.hasMusicScore)
-            {
-                text.AppendLine(
-                    $"Music: {FormatScore(result.musicPoints, 100)}"
-                );
+            string collisions = result.collisionCount > 0
+                ? $"<color=#FF8080>Collisions: " +
+                  $"{result.collisionCount}  |  " +
+                  $"-{result.collisionPenalty} points</color>"
+                : $"<color={Gray}>No collisions</color>";
 
-                text.AppendLine(
-                    "<b>Round total:</b> " +
-                    FormatScore(result.RoundTotal, 200)
-                );
-            }
-            else
-            {
-                text.AppendLine(
-                    "Music: <color=#CCCCCC>Pending</color>"
-                );
+            roundTexts[i].text =
+                $"<size=34><b><color={Blue}>" +
+                $"ROUND {result.moveNumber}</color></b></size>\n" +
 
-                text.AppendLine(
-                    "<b>Round total:</b> " +
-                    "<color=#CCCCCC>Pending</color>"
-                );
-            }
+                $"Drill  {FormatScore(result.drillPoints, 100)}" +
+                $"     Music  {music}\n" +
 
-            text.AppendLine("</indent>");
+                $"<size=23>{collisions}</size>\n" +
+
+                $"<size=32><b>TOTAL</b>  {total}</size>";
         }
-
-        resultsText.text = text.ToString();
     }
 
-    void UpdateTotalsColumn()
+    void UpdateTotalsCard()
     {
-        StringBuilder text = new StringBuilder();
+        if (totalsText == null)
+            return;
 
-        text.AppendLine("<align=center>");
+        bool complete = drillScorer.AllMusicScoresReady;
 
-        text.AppendLine(
-            "<size=52><b><color=#80D8FF>" +
-            "Final Score:</color></b></size>"
-        );
+        string overall = complete
+            ? FormatScore(drillScorer.OverallPoints, 600)
+            : $"<color={Blue}><b>" +
+              $"{drillScorer.OverallPoints}/600</b></color>";
 
-        text.AppendLine();
+        string status = complete
+            ? "FINAL SCORE"
+            : "SCORE SO FAR";
 
-        text.AppendLine("<size=34><b>DRILL</b></size>");
+        string music = complete
+            ? FormatScore(drillScorer.TotalMusicPoints, 300)
+            : $"<color={Gray}>Pending</color>";
 
-        text.AppendLine(
-            "<size=56>" +
-            FormatScore(drillScorer.TotalDrillPoints, 300) +
-            "</size>"
-        );
+        string overallBest = hasOverallRecord
+            ? $"{bestOverall}/600"
+            : "--";
 
-        text.AppendLine();
+        string waiting = complete
+            ? ""
+            : $"<size=23><color={Gray}>" +
+              "Waiting for music scores</color></size>\n";
 
-        text.AppendLine("<size=34><b>MUSIC</b></size>");
+        totalsText.text =
+            "<align=center>" +
 
-        if (drillScorer.AllMusicScoresReady)
-        {
-            text.AppendLine(
-                "<size=56>" +
-                FormatScore(drillScorer.TotalMusicPoints, 300) +
-                "</size>"
-            );
-        }
-        else
-        {
-            text.AppendLine(
-                "<size=40><color=#CCCCCC>" +
-                "Pending</color></size>"
-            );
-        }
+            $"<size=38><b><color={Blue}>" +
+            $"{status}</color></b></size>\n" +
 
-        text.AppendLine();
+            $"<size=82>{overall}</size>\n" +
 
-        if (drillScorer.AllMusicScoresReady)
-        {
-            text.AppendLine(
-                "<size=36><b>OVERALL SCORE:</b></size>"
-            );
+            waiting +
 
-            text.AppendLine(
-                "<size=76>" +
-                FormatScore(drillScorer.OverallPoints, 600) +
-                "</size>"
-            );
-        }
-        else
-        {
-            text.AppendLine(
-                "<size=36><b>OVERALL SCORE:</b></size>"
-            );
+            "\n<size=30>" +
+            $"Drill  {FormatScore(drillScorer.TotalDrillPoints, 300)}\n" +
+            $"Music  {music}</size>\n\n" +
 
-            text.AppendLine(
-                $"<size=76><b><color=#80D8FF>{drillScorer.OverallPoints}/600" +
-                "</color></b></size>"
-            );
+            $"<size=28><b><color={Blue}>" +
+            "PERSONAL BEST</color></b></size>\n" +
 
-            text.AppendLine(
-                "<size=24><color=#CCCCCC>" +
-                "</color></size>"
-            );
-        }
+            $"<size=46><b>{overallBest}</b></size>\n" +
 
-        text.AppendLine();
+            $"<size=24><color={Gray}>" +
+            $"Best drill: {bestDrill}/300" +
+            "</color></size>" +
 
-        text.AppendLine(
-            "<size=24><color=#CCCCCC>" +
-            "\nEnter: play again\n\nR: reset" +
-            "</color></size>"
-        );
-
-        text.AppendLine();
-
-        text.AppendLine(
-            "<size=30><b><color=#80D8FF>" +
-            "PERSONAL BEST</color></b></size>"
-        );
-
-        text.AppendLine(
-            $"<size=28>Drill: <b>{bestDrill}/300</b></size>"
-        );
-
-        if (hasOverallRecord)
-        {
-            text.AppendLine(
-                $"<size=28>Overall: <b>{bestOverall}/600</b></size>"
-            );
-        }
-        else
-        {
-            text.AppendLine(
-                "<size=24><color=#CCCCCC>" +
-                "Overall: waiting for a complete music score" +
-                "</color></size>"
-            );
-        }
-
-        text.AppendLine("</align>");
-
-        totalsText.text = text.ToString();
+            "</align>";
     }
 
     string FormatScore(int points, int maximum)

@@ -13,11 +13,15 @@ public class DrillScorer : MonoBehaviour
         public bool hasMusicScore;
         public int musicPoints;
 
+        public int collisionCount;
+        public int collisionPenalty;
         public int RoundTotal => drillPoints + musicPoints;
     }
 
     public DrillManager drillManager;
     public DrillMarcher playerDrill;
+
+    public int pointsLostPerCollision = 5;
 
     [Min(0.01f)]
     public float zeroScoreDistance = 10f;
@@ -126,8 +130,13 @@ public class DrillScorer : MonoBehaviour
         MoveResult result = Results[moveIndex];
 
         result.distanceFromDot = distance;
-        result.drillPoints = Mathf.RoundToInt(
+        int positionPoints = Mathf.RoundToInt(
             scoreFraction * 100f
+        );
+
+        result.drillPoints = Mathf.Max(
+            0,
+            positionPoints - result.collisionPenalty
         );
 
         ResultsChanged?.Invoke();
@@ -147,6 +156,21 @@ public class DrillScorer : MonoBehaviour
         result.hasMusicScore = true;
 
         ResultsChanged?.Invoke();
+    }
+
+    public bool RegisterCollision()
+    {
+        if (!drillManager.IsRunning)
+            return false;
+
+        int round = drillManager.CurrentMove;
+
+        MoveResult result = Results[round];
+
+        result.collisionCount++;
+        result.collisionPenalty += pointsLostPerCollision;
+
+        return true;
     }
 
     void FinishScoring()
