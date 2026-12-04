@@ -8,6 +8,7 @@ public class MenuFlow : MonoBehaviour
     public GameObject instructionsPanel;
     public GameObject moveText;
 
+
     void Awake()
     {
         drillManager.MenuOpen = true;
@@ -15,6 +16,8 @@ public class MenuFlow : MonoBehaviour
         titlePanel.SetActive(true);
         instructionsPanel.SetActive(false);
         moveText.SetActive(false);
+
+
     }
 
     public void ShowInstructions()

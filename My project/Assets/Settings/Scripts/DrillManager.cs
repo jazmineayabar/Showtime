@@ -27,6 +27,9 @@ public class DrillManager : MonoBehaviour
     bool isCountingDown;
     float countdownTimer;
 
+    public AudioSource backgroundMusic;
+    public AudioClip drillSong;
+
     public AudioSource metronome;
     public AudioClip metronomeClick;
     public int countdownBeats = 3;
@@ -82,8 +85,12 @@ public class DrillManager : MonoBehaviour
             {
                 isCountingDown = false;
                 countdownText.text = "GO!";
+                
                 IsRunning = true;
                 metronomeTimer = 0;
+
+                backgroundMusic.clip = drillSong;
+                backgroundMusic.Play();
             }
         }
 
@@ -135,6 +142,7 @@ public class DrillManager : MonoBehaviour
         if (finished)
         {
             IsRunning = false;
+            backgroundMusic.Stop();
             DrillFinished?.Invoke();
         }
     }
@@ -157,8 +165,14 @@ public class DrillManager : MonoBehaviour
         {
             marcher.PlaceAtStart();
         }
+        
+        if (backgroundMusic != null){
+        backgroundMusic.Stop();
+        }
+        
 
         DrillReset?.Invoke();
+        
     }
 
     void OnValidate()
@@ -173,6 +187,7 @@ public class DrillManager : MonoBehaviour
             return;
 
         ResetDrill();
+        
 
         beatDuration = 60f / bpm;
         countdownTimer = 0;
