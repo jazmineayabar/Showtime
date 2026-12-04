@@ -129,16 +129,16 @@ public class ResultsUI : MonoBehaviour
                 ? $"<color=#FF8080>Collisions: " +
                   $"{result.collisionCount}  |  " +
                   $"-{result.collisionPenalty} points</color>"
-                : $"<color={Gray}>No collisions</color>";
+                : "<color=#3B778C>No collisions</color>";
 
             roundTexts[i].text =
-                $"<size=34><b><color={Blue}>" +
+                $"<size=45><b><color=#FEC400>" +
                 $"ROUND {result.moveNumber}</color></b></size>\n" +
 
                 $"Drill  {FormatScore(result.drillPoints, 100)}" +
                 $"     Music  {music}\n" +
 
-                $"<size=23>{collisions}</size>\n" +
+                $"<size=35>{collisions}</size>\n" +
 
                 $"<size=32><b>TOTAL</b>  {total}</size>";
         }
@@ -151,18 +151,18 @@ public class ResultsUI : MonoBehaviour
 
         bool complete = drillScorer.AllMusicScoresReady;
 
-        string overall = complete
-            ? FormatScore(drillScorer.OverallPoints, 600)
-            : $"<color={Blue}><b>" +
-              $"{drillScorer.OverallPoints}/600</b></color>";
-
-        string status = complete
+        string heading = complete
             ? "FINAL SCORE"
             : "SCORE SO FAR";
 
+        string overall = complete
+            ? FormatScore(drillScorer.OverallPoints, 600)
+            : $"<color=#3B778C><b>" +
+              $"{drillScorer.OverallPoints}/600</b></color>";
+
         string music = complete
             ? FormatScore(drillScorer.TotalMusicPoints, 300)
-            : $"<color={Gray}>Pending</color>";
+            : "<color=#3B778C>Pending</color>";
 
         string overallBest = hasOverallRecord
             ? $"{bestOverall}/600"
@@ -170,29 +170,31 @@ public class ResultsUI : MonoBehaviour
 
         string waiting = complete
             ? ""
-            : $"<size=23><color={Gray}>" +
+            : "<size=28><color=#3B778C>" +
               "Waiting for music scores</color></size>\n";
 
         totalsText.text =
             "<align=center>" +
 
-            $"<size=38><b><color={Blue}>" +
-            $"{status}</color></b></size>\n" +
+            $"<size=52><b><color=#FEC400>" +
+            $"{heading}</color></b></size>\n" +
 
-            $"<size=82>{overall}</size>\n" +
+            $"<size=100>{overall}</size>\n" +
 
             waiting +
 
-            "\n<size=30>" +
-            $"Drill  {FormatScore(drillScorer.TotalDrillPoints, 300)}\n" +
-            $"Music  {music}</size>\n\n" +
+            "\n<size=38>" +
+            $"<b>DRILL</b>  " +
+            $"{FormatScore(drillScorer.TotalDrillPoints, 300)}\n" +
+            $"<b>MUSIC</b>  {music}</size>\n\n" +
 
-            $"<size=28><b><color={Blue}>" +
+            "<size=40><b><color=#FEC400>" +
             "PERSONAL BEST</color></b></size>\n" +
 
-            $"<size=46><b>{overallBest}</b></size>\n" +
+            $"<size=64><b><color=#3B778C>" +
+            $"{overallBest}</color></b></size>\n" +
 
-            $"<size=24><color={Gray}>" +
+            $"<size=30><color=#3B778C>" +
             $"Best drill: {bestDrill}/300" +
             "</color></size>" +
 

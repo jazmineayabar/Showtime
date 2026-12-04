@@ -22,6 +22,7 @@ public class DrillManager : MonoBehaviour
     int completedMoves;
 
     public TMPro.TextMeshProUGUI countdownText;
+    public GameObject countdownCircle;
     public float countdownDuration = 3f;
 
     bool isCountingDown;
@@ -64,38 +65,52 @@ public class DrillManager : MonoBehaviour
             BeginDrill();
         }
 
-       if (isCountingDown)
-    {
-        countdownTimer -= Time.deltaTime;
-
-        if (countdownTimer <= 0)
+        if (isCountingDown)
         {
-            countdownTimer += beatDuration;
+            countdownTimer -= Time.deltaTime;
 
-            beatsRemaining--;
-
-            countdownText.text = beatsRemaining.ToString();
-
-            if (metronome != null && metronomeClick != null)
+            if (countdownTimer <= 0f)
             {
-                metronome.PlayOneShot(metronomeClick);
+                countdownTimer += beatDuration;
+                beatsRemaining--;
+
+                if (beatsRemaining > 0)
+                {
+                    int displayedCount =
+                        countdownBeats - beatsRemaining + 1;
+
+                    if (countdownText != null)
+                        countdownText.text = displayedCount.ToString();
+
+                    if (metronome != null && metronomeClick != null)
+                        metronome.PlayOneShot(metronomeClick);
+                }
+                else
+                {
+                    isCountingDown = false;
+
+                    if (countdownText != null)
+                        countdownText.text = "GO!";
+
+                    // Clear GO shortly after marching starts.
+                    Invoke(nameof(HideCountdown), 0.3f);
+
+                    IsRunning = true;
+                    metronomeTimer = 0f;
+
+                    if (metronome != null && metronomeClick != null)
+                        metronome.PlayOneShot(metronomeClick);
+
+                    if (backgroundMusic != null)
+                    {
+                        backgroundMusic.clip = drillSong;
+                        backgroundMusic.Play();
+                    }
+                }
             }
 
-            if (beatsRemaining <= 0)
-            {
-                isCountingDown = false;
-                countdownText.text = "GO!";
-                
-                IsRunning = true;
-                metronomeTimer = 0;
-
-                backgroundMusic.clip = drillSong;
-                backgroundMusic.Play();
-            }
+            return;
         }
-
-        return;
-    }
         if (!IsRunning)
             return;
 
@@ -158,8 +173,9 @@ public class DrillManager : MonoBehaviour
         countdownTimer = 0;
         beatsRemaining = 0;
 
-        if (countdownText != null)
-            countdownText.text = "";
+        CancelInvoke(nameof(HideCountdown));
+
+        HideCountdown();
 
         foreach (DrillMarcher marcher in marchers)
         {
@@ -187,11 +203,28 @@ public class DrillManager : MonoBehaviour
             return;
 
         ResetDrill();
-        
 
-        beatDuration = 60f / bpm;
-        countdownTimer = 0;
-        beatsRemaining = countdownBeats;
+        if (countdownCircle != null)
+            countdownCircle.SetActive(true);
+
+        beatDuration = 60f / Mathf.Max(1f, bpm);
+        countdownTimer = beatDuration;
+        beatsRemaining = Mathf.Max(1, countdownBeats);
         isCountingDown = true;
+
+        if (countdownText != null)
+            countdownText.text = "1";
+
+        if (metronome != null && metronomeClick != null)
+            metronome.PlayOneShot(metronomeClick);
+    }
+
+    void HideCountdown()
+    {
+        if (countdownText != null)
+            countdownText.text = "";
+
+        if (countdownCircle != null)
+            countdownCircle.SetActive(false);
     }
 }
