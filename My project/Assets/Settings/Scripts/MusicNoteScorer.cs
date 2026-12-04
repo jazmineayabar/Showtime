@@ -2,22 +2,26 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+// Scores note timing and position, displays feedback, and submits round averages.
 public class MusicNoteScorer : MonoBehaviour
 {
     public DrillManager drillManager;
     public DrillScorer drillScorer;
 
+    // Timing errors are measured in seconds.
     public float perfectTimingWindow = 0.15f;
     public float timingWindow = 0.6f;
 
     public NoteHitFeedback hitFeedback;
 
+    // Position errors are measured in gameplay yards.
     public float perfectAccuracyDistance = 1f;
     public float maxAccuracyDistance = 5f;
 
     float[] roundPoints = new float[3];
     int[] notesHit = new int[3];
 
+    // Listen for round deadlines and drill resets.
     void OnEnable()
     {
         drillManager.MoveCompleted += FinishRound;
@@ -30,6 +34,7 @@ public class MusicNoteScorer : MonoBehaviour
         drillManager.DrillReset -= ResetScores;
     }
 
+    // Evaluate an accepted note hit and add its points to the current round.
     public void ScoreNote(MarchingNote note, Transform player)
     {
         if (!drillManager.IsRunning || note == null || player == null)
@@ -64,6 +69,7 @@ public class MusicNoteScorer : MonoBehaviour
             maxAccuracyDistance
         );
 
+        // Timing contributes 70 points and position contributes 30.
         float points =
             timingAccuracy * 70f +
             positionAccuracy * 30f;
@@ -74,6 +80,7 @@ public class MusicNoteScorer : MonoBehaviour
         if (hitFeedback == null)
             return;
 
+        // Choose a performance label for the hit.
         string rating;
         Color color;
 
@@ -93,6 +100,7 @@ public class MusicNoteScorer : MonoBehaviour
             color = new Color32(255, 171, 64, 255);
         }
 
+        // Explain timing or position errors outside the full-credit ranges.
         string advice = "";
 
         if (timingError > perfectTimingWindow)
@@ -110,15 +118,23 @@ public class MusicNoteScorer : MonoBehaviour
             advice += "Off position";
         }
 
+        // Rich-text tags set the displayed heading and advice colors.
         string message =
-            $"<b>{rating} +{Mathf.RoundToInt(points)}</b>";
+            $"<size=36><b><color=#FEC400>" +
+            $"{rating} +{Mathf.RoundToInt(points)}" +
+            "</color></b></size>";
 
         if (advice.Length > 0)
-            message += $"\n<size=28>{advice}</size>";
+        {
+            message +=
+                $"\n<size=26><color=#3B778C>" +
+                $"{advice}</color></size>";
+        }
 
-        hitFeedback.ShowFeedback(message, color);
+        hitFeedback.ShowFeedback(message, Color.white);
     }
 
+    // Award full accuracy within a tolerance, then decrease linearly to zero.
     float ForgivingAccuracy(
         float error,
         float fullCreditLimit,
@@ -140,6 +156,7 @@ public class MusicNoteScorer : MonoBehaviour
         );
     }
 
+    // Average scored hits and submit the result; no hits produces zero.
     void FinishRound(int round)
     {
         int score = 0;
@@ -154,6 +171,7 @@ public class MusicNoteScorer : MonoBehaviour
         drillScorer.SetMusicScore(round, score);
     }
 
+    // Clear round totals and visible feedback for a fresh attempt.
     void ResetScores()
     {
         for (int i = 0; i < 3; i++)
@@ -161,6 +179,7 @@ public class MusicNoteScorer : MonoBehaviour
             roundPoints[i] = 0;
             notesHit[i] = 0;
         }
+
         if (hitFeedback != null)
             hitFeedback.Clear();
     }

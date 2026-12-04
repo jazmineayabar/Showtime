@@ -1,6 +1,7 @@
 ﻿using TMPro;
 using UnityEngine;
 
+// Displays round results, combined scores, and locally saved personal bests.
 public class ResultsUI : MonoBehaviour
 {
     public DrillScorer drillScorer;
@@ -9,6 +10,7 @@ public class ResultsUI : MonoBehaviour
     public TMP_Text[] roundTexts = new TMP_Text[3];
     public TMP_Text totalsText;
 
+    // Persistent storage keys for records saved on this device.
     const string BestDrillKey = "Marching_BestDrill";
     const string BestOverallKey = "Marching_BestOverall";
 
@@ -20,6 +22,7 @@ public class ResultsUI : MonoBehaviour
     bool hasOverallRecord;
     bool runFinished;
 
+    // Load personal bests and check whether an overall record exists.
     void Awake()
     {
         bestDrill = PlayerPrefs.GetInt(BestDrillKey, 0);
@@ -27,6 +30,7 @@ public class ResultsUI : MonoBehaviour
         hasOverallRecord = PlayerPrefs.HasKey(BestOverallKey);
     }
 
+    // Listen for completed runs, resets, and updated music or drill results.
     void OnEnable()
     {
         if (drillScorer == null)
@@ -37,6 +41,7 @@ public class ResultsUI : MonoBehaviour
         drillScorer.ResultsChanged += RefreshText;
     }
 
+    // Remove event subscriptions when this component is disabled.
     void OnDisable()
     {
         if (drillScorer == null)
@@ -47,6 +52,7 @@ public class ResultsUI : MonoBehaviour
         drillScorer.ResultsChanged -= RefreshText;
     }
 
+    // Mark the run complete, refresh scores, and open the results panel.
     void ShowResults()
     {
         runFinished = true;
@@ -54,12 +60,14 @@ public class ResultsUI : MonoBehaviour
         resultsPanel.SetActive(true);
     }
 
+    // Hide results and prevent unfinished runs from setting records.
     void ClearDisplay()
     {
         runFinished = false;
         resultsPanel.SetActive(false);
     }
 
+    // Save improved records only after the drill has finished.
     void UpdateHighScores()
     {
         if (!runFinished)
@@ -74,6 +82,7 @@ public class ResultsUI : MonoBehaviour
             changed = true;
         }
 
+        // Overall records require all three music scores to be submitted.
         if (drillScorer.AllMusicScoresReady &&
             (!hasOverallRecord ||
              drillScorer.OverallPoints > bestOverall))
@@ -89,6 +98,7 @@ public class ResultsUI : MonoBehaviour
             PlayerPrefs.Save();
     }
 
+    // Refresh both columns, including music scores received after completion.
     void RefreshText()
     {
         if (drillScorer == null)
@@ -99,6 +109,7 @@ public class ResultsUI : MonoBehaviour
         UpdateTotalsCard();
     }
 
+    // Populate each round card with scores and collision counts.
     void UpdateRoundCards()
     {
         int count = Mathf.Min(
@@ -117,6 +128,7 @@ public class ResultsUI : MonoBehaviour
             if (result == null)
                 continue;
 
+            // Show pending labels instead of treating missing scores as zero.
             string music = result.hasMusicScore
                 ? FormatScore(result.musicPoints, 100)
                 : $"<color={Gray}>Pending</color>";
@@ -125,10 +137,9 @@ public class ResultsUI : MonoBehaviour
                 ? FormatScore(result.RoundTotal, 200)
                 : $"<color={Gray}>Pending</color>";
 
+            // Collision deductions are already included in the drill score.
             string collisions = result.collisionCount > 0
-                ? $"<color=#FF8080>Collisions: " +
-                  $"{result.collisionCount}  |  " +
-                  $"-{result.collisionPenalty} points</color>"
+                ? $"<color=#BF4949>Collisions: {result.collisionCount}</color>"
                 : "<color=#3B778C>No collisions</color>";
 
             roundTexts[i].text =
@@ -144,6 +155,7 @@ public class ResultsUI : MonoBehaviour
         }
     }
 
+    // Build the centered totals card with overall points and personal bests.
     void UpdateTotalsCard()
     {
         if (totalsText == null)
@@ -201,6 +213,7 @@ public class ResultsUI : MonoBehaviour
             "</align>";
     }
 
+    // Format a score with bold text and a percentage-based color.
     string FormatScore(int points, int maximum)
     {
         float percentage = (float)points / maximum;
@@ -209,6 +222,7 @@ public class ResultsUI : MonoBehaviour
         return $"<color={color}><b>{points}/{maximum}</b></color>";
     }
 
+    // Apply the same performance thresholds to round and overall scores.
     string GetScoreColor(float percentage)
     {
         if (percentage >= 0.9f)
@@ -220,6 +234,6 @@ public class ResultsUI : MonoBehaviour
         if (percentage >= 0.5f)
             return "#FFAB40";
 
-        return "#FF8080";
+        return "#BF4949";
     }
 }
