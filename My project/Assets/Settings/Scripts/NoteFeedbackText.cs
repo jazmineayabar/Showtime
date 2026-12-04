@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 
+// Displays temporary music or collision messages with a background box.
 public class NoteHitFeedback : MonoBehaviour
 {
     public TMP_Text feedbackText;
@@ -9,6 +10,7 @@ public class NoteHitFeedback : MonoBehaviour
 
     float remainingTime;
 
+    // Find the local text component if needed and start with feedback hidden.
     void Awake()
     {
         if (feedbackText == null)
@@ -17,20 +19,19 @@ public class NoteHitFeedback : MonoBehaviour
         Clear();
     }
 
+    // Replace the current message and show the text and box at full opacity.
     public void ShowFeedback(string message, Color color)
     {
         feedbackText.text = message;
 
-        // Darker colors are easier to read on white.
-        color = Color.Lerp(color, Color.black, 0.55f);
         color.a = 1f;
-
         feedbackText.color = color;
 
         remainingTime = displaySeconds;
         feedbackGroup.alpha = 1f;
     }
 
+    // Keep feedback visible for the configured duration, then hide it.
     void Update()
     {
         if (remainingTime <= 0f)
@@ -38,13 +39,11 @@ public class NoteHitFeedback : MonoBehaviour
 
         remainingTime -= Time.deltaTime;
 
-        feedbackGroup.alpha =
-            Mathf.Clamp01(remainingTime / 0.25f);
-
         if (remainingTime <= 0f)
             Clear();
     }
 
+    // Remove the message and hide the background, including during resets.
     public void Clear()
     {
         remainingTime = 0f;

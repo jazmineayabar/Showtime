@@ -1,8 +1,10 @@
 using System;
 using UnityEngine;
 
+// Calculates drill scores, stores music scores, and tracks collision penalties.
 public class DrillScorer : MonoBehaviour
 {
+    // Stores the performance results for one round.
     [Serializable]
     public class MoveResult
     {
@@ -15,6 +17,8 @@ public class DrillScorer : MonoBehaviour
 
         public int collisionCount;
         public int collisionPenalty;
+
+        // Drill points already include collision deductions.
         public int RoundTotal => drillPoints + musicPoints;
     }
 
@@ -23,12 +27,14 @@ public class DrillScorer : MonoBehaviour
 
     public int pointsLostPerCollision = 5;
 
+    // Distance in yards at which the position score reaches zero.
     [Min(0.01f)]
     public float zeroScoreDistance = 10f;
 
     public MoveResult[] Results { get; private set; }
         = CreateResults();
 
+    // Sum the drill scores across all three rounds.
     public int TotalDrillPoints
     {
         get
@@ -42,6 +48,7 @@ public class DrillScorer : MonoBehaviour
         }
     }
 
+    // Sum the music scores submitted by the music scorer.
     public int TotalMusicPoints
     {
         get
@@ -58,6 +65,7 @@ public class DrillScorer : MonoBehaviour
     public int OverallPoints =>
         TotalDrillPoints + TotalMusicPoints;
 
+    // Distinguish missing music results from submitted scores of zero.
     public bool AllMusicScoresReady
     {
         get
@@ -72,10 +80,12 @@ public class DrillScorer : MonoBehaviour
         }
     }
 
+    // Notify the results display when scores finish, reset, or change.
     public event Action ResultsReady;
     public event Action ResultsCleared;
     public event Action ResultsChanged;
 
+    // Create an empty result for each round, numbered 1 through 3.
     static MoveResult[] CreateResults()
     {
         MoveResult[] results = new MoveResult[3];
@@ -91,6 +101,7 @@ public class DrillScorer : MonoBehaviour
         return results;
     }
 
+    // Subscribe to the manager's scoring and reset events.
     void OnEnable()
     {
         if (drillManager == null)
@@ -101,6 +112,7 @@ public class DrillScorer : MonoBehaviour
         drillManager.DrillReset += ClearResults;
     }
 
+    // Remove subscriptions when this component is disabled.
     void OnDisable()
     {
         if (drillManager == null)
@@ -111,6 +123,7 @@ public class DrillScorer : MonoBehaviour
         drillManager.DrillReset -= ClearResults;
     }
 
+    // Evaluate the player's distance from the destination at the move deadline.
     void ScoreMove(int moveIndex)
     {
         if (playerDrill == null)
@@ -123,6 +136,7 @@ public class DrillScorer : MonoBehaviour
             actualPosition, targetPosition
         );
 
+        // Award 100 on the dot, decreasing linearly to zero with distance.
         float scoreFraction = Mathf.Clamp01(
             1f - distance / Mathf.Max(0.01f, zeroScoreDistance)
         );
@@ -134,6 +148,7 @@ public class DrillScorer : MonoBehaviour
             scoreFraction * 100f
         );
 
+        // Apply accumulated penalties without allowing a negative score.
         result.drillPoints = Mathf.Max(
             0,
             positionPoints - result.collisionPenalty
@@ -142,6 +157,7 @@ public class DrillScorer : MonoBehaviour
         ResultsChanged?.Invoke();
     }
 
+    // Set or replace a round's music score using a zero-based round index.
     public void SetMusicScore(int moveIndex, int points)
     {
         if (moveIndex < 0 || moveIndex >= Results.Length)
@@ -158,6 +174,7 @@ public class DrillScorer : MonoBehaviour
         ResultsChanged?.Invoke();
     }
 
+    // Record a collision during an active round; ScoreMove applies the penalty.
     public bool RegisterCollision()
     {
         if (!drillManager.IsRunning)
@@ -173,11 +190,13 @@ public class DrillScorer : MonoBehaviour
         return true;
     }
 
+    // Tell the results display that all drill rounds have finished.
     void FinishScoring()
     {
         ResultsReady?.Invoke();
     }
 
+    // Replace all results with fresh entries when the drill resets.
     void ClearResults()
     {
         Results = CreateResults();

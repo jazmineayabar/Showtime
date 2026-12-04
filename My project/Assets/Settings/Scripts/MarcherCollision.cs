@@ -1,64 +1,71 @@
 ﻿using UnityEngine;
 
+// Detects player contact with NPC marchers and requests scoring penalties.
 public class MarcherCollision : MonoBehaviour
 {
-    public DrillManager drillManager;
-    public DrillScorer drillScorer;
-    public NoteHitFeedback feedback;
+	public DrillManager drillManager;
+	public DrillScorer drillScorer;
+	public NoteHitFeedback feedback;
 
-    public float cooldownSeconds = 1f;
+	// Minimum time between penalties, shared across all NPC contacts.
+	public float cooldownSeconds = 1f;
 
-    float nextAllowedCollisionTime;
+	float nextAllowedCollisionTime;
 
-    void OnEnable()
-    {
-        if (drillManager != null)
-            drillManager.DrillReset += ResetCooldown;
-    }
+	// Reset the cooldown whenever a new attempt is prepared.
+	void OnEnable()
+	{
+		if (drillManager != null)
+			drillManager.DrillReset += ResetCooldown;
+	}
 
-    void OnDisable()
-    {
-        if (drillManager != null)
-            drillManager.DrillReset -= ResetCooldown;
-    }
+	void OnDisable()
+	{
+		if (drillManager != null)
+			drillManager.DrillReset -= ResetCooldown;
+	}
 
-    void OnTriggerEnter2D(Collider2D other)
-    {
-        if (drillManager == null || drillScorer == null)
-            return;
+	// Penalize new NPC contacts only while the drill is running.
+	void OnTriggerEnter2D(Collider2D other)
+	{
+		if (drillManager == null || drillScorer == null)
+			return;
 
-        if (!drillManager.IsRunning)
-            return;
+		if (!drillManager.IsRunning)
+			return;
 
-        DrillMarcher marcher =
-            other.GetComponentInParent<DrillMarcher>();
+		DrillMarcher marcher =
+			other.GetComponentInParent<DrillMarcher>();
 
-        // Ignore notes, the player, and unrelated triggers.
-        if (marcher == null ||
-            marcher.isPlayer ||
-            marcher.transform == transform)
-            return;
+		// Ignore notes, the player, and unrelated triggers.
+		if (marcher == null ||
+			marcher.isPlayer ||
+			marcher.transform == transform)
+			return;
 
-        if (Time.time < nextAllowedCollisionTime)
-            return;
+		// Prevent rapid contacts from repeatedly deducting points.
+		if (Time.time < nextAllowedCollisionTime)
+			return;
 
-        if (!drillScorer.RegisterCollision())
-            return;
+		if (!drillScorer.RegisterCollision())
+			return;
 
-        nextAllowedCollisionTime =
-            Time.time + cooldownSeconds;
+		nextAllowedCollisionTime =
+			Time.time + cooldownSeconds;
 
-        if (feedback != null)
-        {
-            feedback.ShowFeedback(
-                $"<b>COLLISION! −{drillScorer.pointsLostPerCollision}</b>",
-                new Color32(255, 100, 100, 255)
-            );
-        }
-    }
+		// Display the penalty using the collision feedback box.
+		if (feedback != null)
+		{
+			feedback.ShowFeedback(
+				$"<b>COLLISION! −{drillScorer.pointsLostPerCollision}</b>",
+				new Color32(191, 73, 73, 255)
+			);
+		}
+	}
 
-    void ResetCooldown()
-    {
-        nextAllowedCollisionTime = 0f;
-    }
+	// Allow the first collision of a fresh attempt to register immediately.
+	void ResetCooldown()
+	{
+		nextAllowedCollisionTime = 0f;
+	}
 }
