@@ -18,12 +18,12 @@ public class DrillUI : MonoBehaviour
         if (finished)
         {
             moveText.text =
-                "Drill complete!\nPress Enter to restart";
+                " ";
         }
         else if (!drillManager.IsRunning)
         {
             moveText.text =
-                "Move 1 of 3\nPress Enter to begin";
+               "<b><u>Move 1/3</u>\nPress Enter to begin</b>";
         }
         else
         {
@@ -38,8 +38,8 @@ public class DrillUI : MonoBehaviour
             );
 
             moveText.text =
-                $"Move {displayMove} of 3\n" +
-                $"Count: {count} / {drillManager.countsPerMove}";
+                $"<b><u>Move {displayMove}/3</u>\n" +
+                $"Count: {count} / {drillManager.countsPerMove}</b>";
         }
     }
 }
