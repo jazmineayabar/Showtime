@@ -6,6 +6,14 @@ public class PlayerMovement : MonoBehaviour
     public float speed = 2f;
     public DrillManager drillManager;
 
+    [SerializeField] private Animator animator;
+
+    void Start(){
+        animator.SetBool("Forward", false);
+        animator.SetBool("Right", false);
+        animator.SetBool("Left", false);
+    }
+
     void Update()
     {
         if (drillManager == null || !drillManager.IsRunning)
@@ -29,6 +37,11 @@ public class PlayerMovement : MonoBehaviour
 
         if (keyboard.aKey.isPressed)
             direction.x -= 1;
+    
+        animator.SetBool("Forward", keyboard.wKey.isPressed || keyboard.sKey.isPressed);
+        animator.SetBool("Right", keyboard.dKey.isPressed);
+        animator.SetBool("Left", keyboard.aKey.isPressed);
+
 
         Vector3 nextPosition =
             transform.position +
